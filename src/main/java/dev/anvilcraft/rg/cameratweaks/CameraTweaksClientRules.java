@@ -84,7 +84,7 @@ public class CameraTweaksClientRules {
     public static boolean shulkerBoxDisplay = true;
 
     @Rule(env = RGEnvironment.CLIENT, categories = {"preview"})
-    public static boolean bundleDisplay = true;
+    public static boolean bundleDisplay = false;
 
     @Rule(env = RGEnvironment.CLIENT, categories = {"preview"})
     public static boolean mapPreview = true;

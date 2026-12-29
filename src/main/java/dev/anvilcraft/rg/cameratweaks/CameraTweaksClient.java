@@ -1,6 +1,7 @@
 package dev.anvilcraft.rg.cameratweaks;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.anvilcraft.rg.api.RGRule;
 import dev.anvilcraft.rg.api.client.gui.RGConfigScreen;
 import dev.anvilcraft.rg.api.client.hud.RGClientNotifier;
 import dev.anvilcraft.rg.api.client.keybind.ChordKeybind;
@@ -12,6 +13,7 @@ import dev.anvilcraft.rg.cameratweaks.camera.ZoomAndAimController;
 import dev.anvilcraft.rg.cameratweaks.preview.InventoryPreviewHud;
 import dev.anvilcraft.rg.cameratweaks.preview.TooltipPreviewHandler;
 import dev.anvilcraft.rg.cameratweaks.vision.VisionOverrideController;
+import dev.anvilcraft.rg.client.RollingGateClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -41,16 +43,29 @@ public class CameraTweaksClient {
         event.registerAboveAll(InventoryPreviewHud.LAYER_ID, InventoryPreviewHud.getInstance());
     }
 
+    @SuppressWarnings("unchecked")
+    private static void toggleBooleanRule(@NotNull String ruleKey, @NotNull String fallbackLabel) {
+        RGRule<?> rule = RollingGateClient.CLIENT_RULE_MANAGER.getRule(ruleKey);
+        if (rule != null && rule.type() == Boolean.class) {
+            boolean next = !Boolean.TRUE.equals(rule.getValue());
+            RollingGateClient.CLIENT_RULE_MANAGER.setRuleValue((RGRule<Boolean>) rule, next);
+            RGClientNotifier.notifyRule(rule, next);
+            return;
+        }
+        RGClientNotifier.notifyToggle(fallbackLabel, false);
+    }
+
     private static void registerKeybinds() {
         RGKeybindManager mgr = RGKeybindManager.getInstance();
 
-        // Hold C to zoom
+        // Hold C to zoom (allowExtraKeys so walking/sneaking/sprinting while zooming works)
         mgr.register(ChordKeybind.builder(CameraTweaks.MODID + ":zoom")
             .namespace(CameraTweaks.MODID)
             .displayName(Component.translatableWithFallback("camera_tweaks.keybind.zoom", "Zoom (Hold)"))
             .defaultKeys(InputConstants.KEY_C)
             .context(KeyContext.INGAME)
             .triggerMode(TriggerMode.BOTH)
+            .allowExtraKeys(true)
             .callback(kb -> {
                 ZoomAndAimController.getInstance().setZoomHeld(kb.isActive());
                 return true;
@@ -84,10 +99,7 @@ public class CameraTweaksClient {
             .defaultKeys(InputConstants.KEY_X, InputConstants.KEY_G)
             .context(KeyContext.INGAME)
             .ordered(true)
-            .onTrigger(() -> {
-                CameraTweaksClientRules.gammaOverride = !CameraTweaksClientRules.gammaOverride;
-                RGClientNotifier.notifyToggle("Gamma Override", CameraTweaksClientRules.gammaOverride);
-            })
+            .onTrigger(() -> toggleBooleanRule("gamma_override", "Gamma Override"))
             .build());
 
         // X + P to toggle Inventory Preview
@@ -97,10 +109,7 @@ public class CameraTweaksClient {
             .defaultKeys(InputConstants.KEY_X, InputConstants.KEY_P)
             .context(KeyContext.INGAME)
             .ordered(true)
-            .onTrigger(() -> {
-                CameraTweaksClientRules.inventoryPreview = !CameraTweaksClientRules.inventoryPreview;
-                RGClientNotifier.notifyToggle("Inventory Preview", CameraTweaksClientRules.inventoryPreview);
-            })
+            .onTrigger(() -> toggleBooleanRule("inventory_preview", "Inventory Preview"))
             .build());
 
         // X + I to toggle Player Inventory Peek
@@ -110,17 +119,14 @@ public class CameraTweaksClient {
             .defaultKeys(InputConstants.KEY_X, InputConstants.KEY_I)
             .context(KeyContext.INGAME)
             .ordered(true)
-            .onTrigger(() -> {
-                CameraTweaksClientRules.playerInventoryPeek = !CameraTweaksClientRules.playerInventoryPeek;
-                RGClientNotifier.notifyToggle("Player Inventory Peek", CameraTweaksClientRules.playerInventoryPeek);
-            })
+            .onTrigger(() -> toggleBooleanRule("player_inventory_peek", "Player Inventory Peek"))
             .build());
 
-        // X + T for Spectator Teleport
+        // X + Z for Spectator Teleport
         mgr.register(ChordKeybind.builder(CameraTweaks.MODID + ":spectator_tp")
             .namespace(CameraTweaks.MODID)
             .displayName(Component.translatableWithFallback("camera_tweaks.keybind.spectator_tp", "Spectator Teleport"))
-            .defaultKeys(InputConstants.KEY_X, InputConstants.KEY_T)
+            .defaultKeys(InputConstants.KEY_X, InputConstants.KEY_Z)
             .context(KeyContext.INGAME)
             .ordered(true)
             .onTrigger(() -> ZoomAndAimController.getInstance().spectatorTeleportToCrosshair())

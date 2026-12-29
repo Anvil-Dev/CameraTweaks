@@ -58,7 +58,8 @@ public final class InventoryPreviewHud implements HudLayer {
         }
 
         if (CameraTweaksClientRules.playerInventoryPeek) {
-            renderPlayerInventoryPeek(graphics, mc, cx, graphics.guiHeight() - 104);
+            int peekY = Math.max(8, graphics.guiHeight() - 144);
+            renderPlayerInventoryPeek(graphics, mc, cx, peekY);
         }
     }
 

@@ -26,6 +26,12 @@ public final class ZoomAndAimController {
     private float lockedYaw = 0.0F;
     private float lockedPitch = 0.0F;
     private boolean aimLockCaptured = false;
+    private boolean snapAimCaptured = false;
+    private float snappedYaw = 0.0F;
+    private float snappedPitch = 0.0F;
+    private float accumYaw = 0.0F;
+    private float accumPitch = 0.0F;
+    private float lastSnapStep = 45.0F;
     private float elytraCamYawOffset = 0.0F;
     private float elytraCamPitchOffset = 0.0F;
     private boolean initialized = false;
@@ -114,6 +120,9 @@ public final class ZoomAndAimController {
         LocalPlayer player = mc.player;
         if (player == null || FreeCameraController.getInstance().isActive()) {
             this.aimLockCaptured = false;
+            this.snapAimCaptured = false;
+            this.accumYaw = 0.0F;
+            this.accumPitch = 0.0F;
             return;
         }
 
@@ -126,16 +135,58 @@ public final class ZoomAndAimController {
                 player.setYRot(this.lockedYaw);
                 player.setXRot(this.lockedPitch);
             }
+            this.snapAimCaptured = false;
             return;
         }
         this.aimLockCaptured = false;
 
-        if (CameraTweaksClientRules.snapAim || CameraTweaksClientRules.snapAimLock) {
-            float step = Math.max(1.0F, CameraTweaksClientRules.snapAimStep);
-            float snappedYaw = Math.round(player.getYRot() / step) * step;
-            float snappedPitch = Math.round(player.getXRot() / step) * step;
-            player.setYRot(snappedYaw);
-            player.setXRot(Math.clamp(snappedPitch, -90.0F, 90.0F));
+        float step = Math.max(1.0F, CameraTweaksClientRules.snapAimStep);
+        if (CameraTweaksClientRules.snapAimLock) {
+            if (!this.snapAimCaptured || step != this.lastSnapStep) {
+                this.snappedYaw = Math.round(player.getYRot() / step) * step;
+                this.snappedPitch = Math.clamp(Math.round(player.getXRot() / step) * step, -90.0F, 90.0F);
+                this.lastSnapStep = step;
+                this.snapAimCaptured = true;
+            }
+            player.setYRot(this.snappedYaw);
+            player.setXRot(this.snappedPitch);
+            this.accumYaw = 0.0F;
+            this.accumPitch = 0.0F;
+        } else if (CameraTweaksClientRules.snapAim) {
+            if (!this.snapAimCaptured || step != this.lastSnapStep) {
+                this.snappedYaw = Math.round(player.getYRot() / step) * step;
+                this.snappedPitch = Math.clamp(Math.round(player.getXRot() / step) * step, -90.0F, 90.0F);
+                this.lastSnapStep = step;
+                this.accumYaw = 0.0F;
+                this.accumPitch = 0.0F;
+                this.snapAimCaptured = true;
+            } else {
+                this.accumYaw += Mth.wrapDegrees(player.getYRot() - this.snappedYaw);
+                this.accumPitch += player.getXRot() - this.snappedPitch;
+                float halfStep = step * 0.5F;
+                if (Math.abs(this.accumYaw) >= halfStep) {
+                    int steps = Math.round(this.accumYaw / step);
+                    if (steps == 0) {
+                        steps = this.accumYaw > 0.0F ? 1 : -1;
+                    }
+                    this.snappedYaw = Mth.wrapDegrees(this.snappedYaw + steps * step);
+                    this.accumYaw = 0.0F;
+                }
+                if (Math.abs(this.accumPitch) >= halfStep) {
+                    int steps = Math.round(this.accumPitch / step);
+                    if (steps == 0) {
+                        steps = this.accumPitch > 0.0F ? 1 : -1;
+                    }
+                    this.snappedPitch = Math.clamp(this.snappedPitch + steps * step, -90.0F, 90.0F);
+                    this.accumPitch = 0.0F;
+                }
+            }
+            player.setYRot(this.snappedYaw);
+            player.setXRot(this.snappedPitch);
+        } else {
+            this.snapAimCaptured = false;
+            this.accumYaw = 0.0F;
+            this.accumPitch = 0.0F;
         }
     }
 }
