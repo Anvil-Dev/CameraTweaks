@@ -67,5 +67,6 @@
   "camera_tweaks.rolling_gate.rule.inventory_preview": "Looked-at Container Preview HUD",
   "camera_tweaks.rolling_gate.rule.inventory_preview.desc": "Display contents of the container block or entity under the crosshair",
   "camera_tweaks.rolling_gate.rule.player_inventory_peek": "Player Inventory Peek HUD",
-  "camera_tweaks.rolling_gate.rule.player_inventory_peek.desc": "Show a compact HUD overlay of your main inventory above the hotbar"
+  "camera_tweaks.rolling_gate.rule.player_inventory_peek.desc": "Show a compact HUD overlay of your main inventory above the hotbar",
+  "camera_tweaks.hud.player_inventory": "Inventory"
 }

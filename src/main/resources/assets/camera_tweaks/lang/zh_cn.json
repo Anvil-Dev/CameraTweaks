@@ -67,5 +67,6 @@
   "camera_tweaks.rolling_gate.rule.inventory_preview": "准星容器预览 HUD",
   "camera_tweaks.rolling_gate.rule.inventory_preview.desc": "在准星下方实时预览所指容器或容器实体的物品",
   "camera_tweaks.rolling_gate.rule.player_inventory_peek": "玩家背包预览 HUD",
-  "camera_tweaks.rolling_gate.rule.player_inventory_peek.desc": "在快捷栏上方紧凑显示玩家主背包内容"
+  "camera_tweaks.rolling_gate.rule.player_inventory_peek.desc": "在快捷栏上方紧凑显示玩家主背包内容",
+  "camera_tweaks.hud.player_inventory": "背包"
 }

@@ -53,14 +53,42 @@ public final class InventoryPreviewHud implements HudLayer {
             renderF3Cursor(graphics, cx, cy);
         }
 
+        int screenH = graphics.guiHeight();
+        boolean showPeek = CameraTweaksClientRules.playerInventoryPeek;
+        boolean drewContainer = false;
+
         if (CameraTweaksClientRules.inventoryPreview) {
-            renderLookedAtInventory(graphics, mc, cx, cy + 16);
+            ContainerTarget target = resolveLookedAtContainer(mc);
+            if (target != null) {
+                int containerH = computeGridHeight(target.items().size(), 9, target.title() != null);
+                int topY;
+                if (showPeek) {
+                    // Place container preview cleanly above the crosshair so it never overlaps playerInventoryPeek
+                    topY = Math.max(4, cy - 10 - containerH);
+                } else {
+                    topY = Math.min(Math.max(4, screenH - 42 - containerH), cy + 16);
+                }
+                drawSlotGrid(graphics, mc.font, target.title(), target.items(), 9, cx, topY);
+                drewContainer = true;
+            }
         }
 
-        if (CameraTweaksClientRules.playerInventoryPeek) {
-            int peekY = Math.max(8, graphics.guiHeight() - 144);
-            renderPlayerInventoryPeek(graphics, mc, cx, peekY);
+        if (showPeek && mc.player != null) {
+            Inventory inv = mc.player.getInventory();
+            List<ItemStack> items = new ArrayList<>(27);
+            for (int i = 9; i < 36; i++) {
+                items.add(inv.getItem(i));
+            }
+            Component title = Component.translatableWithFallback("camera_tweaks.hud.player_inventory", "Inventory");
+            int peekH = computeGridHeight(items.size(), 9, true);
+            int peekY = drewContainer
+                ? Math.min(screenH - 26 - peekH, cy + 10)
+                : Math.max(8, screenH - 42 - peekH);
+            drawSlotGrid(graphics, mc.font, title, items, 9, cx, peekY);
         }
+    }
+
+    private record ContainerTarget(Component title, List<ItemStack> items) {
     }
 
     private static void renderF3Cursor(GuiGraphicsExtractor graphics, int cx, int cy) {
@@ -70,7 +98,7 @@ public final class InventoryPreviewHud implements HudLayer {
         graphics.fill(cx - 10, cy + 2, cx - 2, cy + 3, 0xFF4488FF);
     }
 
-    private static void renderLookedAtInventory(GuiGraphicsExtractor graphics, Minecraft mc, int centerX, int topY) {
+    private static ContainerTarget resolveLookedAtContainer(Minecraft mc) {
         HitResult hit = mc.hitResult;
         Container container = null;
         Component title = null;
@@ -89,23 +117,18 @@ public final class InventoryPreviewHud implements HudLayer {
             }
         }
 
-        if (container == null) return;
+        if (container == null) return null;
         int size = Math.min(container.getContainerSize(), 54);
         List<ItemStack> items = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             items.add(container.getItem(i));
         }
-        drawSlotGrid(graphics, mc.font, title, items, 9, centerX, topY);
+        return new ContainerTarget(title, items);
     }
 
-    private static void renderPlayerInventoryPeek(GuiGraphicsExtractor graphics, Minecraft mc, int centerX, int topY) {
-        if (mc.player == null) return;
-        Inventory inv = mc.player.getInventory();
-        List<ItemStack> items = new ArrayList<>(27);
-        for (int i = 9; i < 36; i++) {
-            items.add(inv.getItem(i));
-        }
-        drawSlotGrid(graphics, mc.font, Component.literal("Inventory"), items, 9, centerX, topY);
+    private static int computeGridHeight(int itemCount, int cols, boolean hasTitle) {
+        int rows = Math.max(1, (itemCount + cols - 1) / cols);
+        return rows * 18 + 8 + (hasTitle ? 12 : 0);
     }
 
     private static void drawSlotGrid(
@@ -127,8 +150,8 @@ public final class InventoryPreviewHud implements HudLayer {
         int x = centerX - boxW / 2;
         int y = topY;
 
-        graphics.fill(x - 1, y - 1, x + boxW + 1, y + boxH + 1, 0xCC475569);
-        graphics.fill(x, y, x + boxW, y + boxH, 0xCC10151E);
+        graphics.fill(x - 1, y - 1, x + boxW + 1, y + boxH + 1, 0xF5475569);
+        graphics.fill(x, y, x + boxW, y + boxH, 0xF20F172A);
         if (title != null) {
             graphics.text(font, title, x + pad, y + 3, 0xFFF1F5F9, true);
         }
@@ -138,7 +161,7 @@ public final class InventoryPreviewHud implements HudLayer {
             int row = i / cols;
             int sx = x + pad + col * slotSize;
             int sy = gridY + row * slotSize;
-            graphics.fill(sx, sy, sx + 16, sy + 16, 0x66334155);
+            graphics.fill(sx, sy, sx + 16, sy + 16, 0xBB263244);
             ItemStack stack = items.get(i);
             if (!stack.isEmpty()) {
                 graphics.item(stack, sx, sy);
